@@ -72,8 +72,8 @@ latest
 1.3.3.23
 1.3.3.22
 
-# To output all tags, add the "-f" option. This will take some time.
-$ docker run --rm genzouw/docker-tags -f mysql
+# To output all tags, add the "-a" option. This will take some time.
+$ docker run --rm genzouw/docker-tags -a mysql
 
 # To output the specified number of pages, add the "-p" option.
 $ docker run --rm genzouw/docker-tags -p 8 mysql
