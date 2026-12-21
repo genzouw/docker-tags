@@ -7,7 +7,8 @@ RUN apk add --no-cache \
   curl \
   jq
 
-COPY entrypoint.sh /usr/local/bin
+# ビルド元のファイル権限に関係なく、非 root ユーザーが読み取り・実行できるようにする
+COPY --chmod=0755 entrypoint.sh /usr/local/bin
 
 # タグ一覧の取得と表示に root 権限は要らないため、非 root で実行する
 # 数値で指定するのは、ホスト側がユーザー名を解決できない場合があるため (hadolint DL3066)
