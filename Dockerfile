@@ -9,4 +9,8 @@ RUN apk add --no-cache \
 
 COPY entrypoint.sh /usr/local/bin
 
+# タグ一覧の取得と表示に root 権限は要らないため、非 root で実行する
+# 数値で指定するのは、ホスト側がユーザー名を解決できない場合があるため (hadolint DL3066)
+USER 65534:65534
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
