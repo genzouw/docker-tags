@@ -1,0 +1,52 @@
+name: docker-image
+
+# 本ワークフローは genzouw/ci-workflows の reusable workflow を呼び出す薄いスタブ。
+# ロジックの実体・変更は ci-workflows 側で一元管理する (トリガー定義のみここで持つ)。
+# 参照 SHA の更新は Renovate (github-actions manager) が自動で PR を出す。
+#
+# paths フィルタは付けない。付けると、失敗した後の push で再実行されないことがある。
+# また、trivy-image の解析を上げない PR では、code scanning の Trivy の結果チェックが、
+# trivy.yml の指摘も含めて判定できなくなる。
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # 毎週月曜 06:17 JST (= 日曜 21:17 UTC) にビルドし直し、ベースイメージの新規 CVE を拾う
+    - cron: '17 21 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docker-image:
+    # ジョブが 2 つあるため、書き込みの権限は使うジョブにだけ付ける。
+    permissions:
+      contents: read
+      security-events: write
+    uses: genzouw/ci-workflows/.github/workflows/docker-image.yml@86058f672765f8689974ca69127fa5b9991c9f5f # v13.1.0
+    with:
+      smoke_script: tests/smoke.sh
+      # イメージの指摘は PR の差分に入らず、code scanning の結果チェックでは止まらない。
+      fail_on_vuln: true
+
+  # 必須チェックにするときはこのジョブを指定する。ほかのリポジトリと check 名をそろえるため、
+  # ジョブ名を変えない。
+  # if: always() と結果の判定は両方とも要る。必須チェックは skipped を成功として扱うため、
+  # 片方が欠けると docker-image が失敗してもマージが止まらない。
+  docker-build:
+    needs: [docker-image]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULT: ${{ needs.docker-image.result }}
+        run: test "$RESULT" = success
